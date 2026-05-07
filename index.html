@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MOONVEIL</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=VT323&family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap');
+:root{--gold:#c9a227;--mist:#7ba8a8;--amber:#d4821a;--highlight:#e8d5a3;--red:#8b2020;--shadow:#0d1f1f;--ink:#1a1209;}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;}
+html,body{background:var(--shadow);font-family:'Courier Prime',monospace;color:#f5e6c8;overflow:hidden;height:100%;width:100%;touch-action:none;}
+.screen{display:none;width:100%;height:100%;position:absolute;top:0;left:0;}
+.screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center;}
+
+/* TITLE */
+#titleScreen{background:radial-gradient(ellipse at 50% 55%,#1a2f2f 0%,#0a1515 60%,#050c0c 100%);position:relative;overflow:hidden;}
+#titleScreen::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.07) 2px,rgba(0,0,0,.07) 4px);pointer-events:none;}
+.stars{position:absolute;inset:0;pointer-events:none;}
+.star{position:absolute;width:2px;height:2px;background:white;border-radius:50%;animation:twinkle var(--d) ease-in-out infinite var(--delay);}
+@keyframes twinkle{0%,100%{opacity:var(--base);}50%{opacity:1;}}
+.moon{width:90px;height:90px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff8e7,#e8d080 40%,#b8940a 80%,#7a5e00);box-shadow:0 0 30px 15px rgba(200,160,30,.3),0 0 80px 30px rgba(200,160,30,.1);margin-bottom:18px;animation:mpulse 4s ease-in-out infinite;position:relative;}
+.moon::after{content:'';position:absolute;top:16px;left:22px;width:20px;height:16px;border-radius:50%;background:rgba(0,0,0,.15);box-shadow:14px 10px 0 rgba(0,0,0,.1),-6px 24px 0 6px rgba(0,0,0,.08);}
+@keyframes mpulse{0%,100%{box-shadow:0 0 30px 15px rgba(200,160,30,.3),0 0 80px 30px rgba(200,160,30,.1);}50%{box-shadow:0 0 50px 25px rgba(200,160,30,.45),0 0 120px 50px rgba(200,160,30,.15);}}
+.ttxt{font-family:'VT323',monospace;font-size:clamp(52px,16vw,80px);color:var(--gold);letter-spacing:10px;text-shadow:0 0 20px rgba(200,160,30,.6),2px 2px 0 #4a3a00;animation:flicker 6s infinite;}
+@keyframes flicker{0%,96%,100%{opacity:1}97%{opacity:.85}99%{opacity:.9}}
+.tsub{font-family:'Special Elite',cursive;font-size:12px;color:var(--mist);letter-spacing:5px;margin-top:4px;opacity:.8;}
+.mbtn{font-family:'VT323',monospace;font-size:26px;background:none;border:2px solid var(--gold);color:var(--gold);padding:10px 32px;cursor:pointer;letter-spacing:3px;margin-top:32px;transition:background .2s,color .2s;}
+.mbtn:active{background:var(--gold);color:var(--ink);}
+
+/* STORY */
+#storyScreen{background:#0d1a1a;padding:20px;overflow-y:auto;}
+.sbox{border:2px solid var(--mist);padding:22px 18px;position:relative;background:rgba(26,47,47,.6);max-width:480px;width:100%;}
+.sbox::before,.sbox::after{content:'✦';position:absolute;color:var(--gold);font-size:16px;}
+.sbox::before{top:7px;left:10px;}.sbox::after{bottom:7px;right:10px;}
+.stitle{font-family:'Special Elite',cursive;font-size:16px;color:var(--gold);margin-bottom:14px;text-align:center;letter-spacing:3px;}
+.stxt{font-size:13px;line-height:1.8;color:var(--highlight);}
+.stxt em{color:var(--mist);font-style:italic;}
+
+/* GAME */
+#gameScreen{flex-direction:column;background:#0d1a1a;}
+#hud{width:100%;display:flex;justify-content:space-between;align-items:center;padding:5px 12px;background:rgba(0,0,0,.75);border-bottom:1px solid rgba(123,168,168,.4);flex-shrink:0;height:36px;z-index:10;}
+.hi{font-family:'VT323',monospace;font-size:18px;color:var(--mist);}
+.hi span{color:var(--gold);}
+#locLabel{font-family:'Special Elite',cursive;font-size:11px;color:var(--amber);letter-spacing:2px;}
+#gameCanvas{flex:1;display:block;width:100%;}
+
+#notif{position:absolute;top:44px;left:50%;transform:translateX(-50%);background:rgba(10,20,20,.95);border:1px solid var(--gold);color:var(--gold);font-family:'VT323',monospace;font-size:15px;padding:6px 14px;letter-spacing:2px;z-index:30;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis;}
+
+/* DIALOGUE */
+#dlgBox{position:absolute;bottom:0;left:0;right:0;background:rgba(8,18,18,.97);border-top:2px solid var(--gold);padding:12px 14px 10px;display:none;z-index:20;}
+#dlgTitle{font-family:'VT323',monospace;font-size:17px;color:var(--gold);margin-bottom:5px;letter-spacing:2px;}
+#dlgText{font-family:'Courier Prime',monospace;font-size:13px;color:var(--highlight);line-height:1.5;}
+#dlgChoices{margin-top:10px;display:flex;flex-direction:column;gap:7px;}
+.cbtn{font-family:'VT323',monospace;font-size:19px;background:rgba(123,168,168,.08);border:1px solid var(--mist);color:var(--mist);padding:7px 14px;cursor:pointer;letter-spacing:1px;text-align:left;}
+.cbtn:active{background:var(--mist);color:var(--ink);}
+
+/* CLUE LOG */
+#clueLog{position:absolute;top:36px;left:0;right:0;bottom:0;background:rgba(8,18,18,.97);border-top:1px solid var(--gold);padding:14px 16px;display:none;z-index:25;overflow-y:auto;}
+#clueLog h3{font-family:'VT323',monospace;font-size:22px;color:var(--gold);letter-spacing:3px;margin-bottom:12px;border-bottom:1px solid #333;padding-bottom:6px;}
+.ce{font-size:13px;color:var(--highlight);margin-bottom:10px;padding:8px 10px;border-left:2px solid var(--amber);background:rgba(200,160,30,.05);line-height:1.5;}
+.ce strong{color:var(--amber);display:block;margin-bottom:3px;font-size:12px;letter-spacing:1px;}
+#closeLog{font-family:'VT323',monospace;font-size:20px;background:none;border:1px solid var(--mist);color:var(--mist);padding:8px 22px;cursor:pointer;margin-top:14px;display:block;}
+
+/* CONTROLS */
+#controls{position:absolute;bottom:0;left:0;right:0;display:none;z-index:15;height:150px;pointer-events:none;}
+#dpad{position:absolute;bottom:14px;left:16px;width:130px;height:130px;pointer-events:auto;}
+.dpb{position:absolute;background:rgba(123,168,168,.12);border:1px solid rgba(123,168,168,.3);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;color:rgba(200,160,30,.75);}
+.dpb:active{background:rgba(123,168,168,.38);}
+#dU{top:0;left:43px;width:44px;height:44px;}
+#dD{bottom:0;left:43px;width:44px;height:44px;}
+#dL{top:43px;left:0;width:44px;height:44px;}
+#dR{top:43px;right:0;width:44px;height:44px;}
+#actBtns{position:absolute;bottom:14px;right:12px;display:flex;flex-direction:column;gap:9px;align-items:flex-end;pointer-events:auto;}
+.abtn{font-family:'VT323',monospace;font-size:17px;letter-spacing:1px;background:rgba(10,20,20,.88);border:2px solid var(--gold);color:var(--gold);padding:9px 14px;cursor:pointer;min-width:80px;text-align:center;border-radius:4px;}
+.abtn:active{background:var(--gold);color:var(--ink);}
+#btnNotes{border-color:var(--mist);color:var(--mist);font-size:15px;}
+#btnAccuse{border-color:var(--red);color:var(--red);display:none;}
+
+/* ACCUSE */
+#accuseScreen{background:#0d1a1a;padding:24px 14px;overflow-y:auto;}
+.atitle{font-family:'VT323',monospace;font-size:42px;color:var(--red);letter-spacing:6px;text-align:center;margin-bottom:12px;text-shadow:0 0 20px rgba(139,32,32,.5);}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;max-width:480px;width:100%;}
+.sc{border:2px solid var(--mist);padding:12px;cursor:pointer;background:rgba(26,47,47,.4);}
+.sc:active{border-color:var(--red);background:rgba(139,32,32,.2);}
+.sc h4{font-family:'Special Elite',cursive;color:var(--gold);font-size:13px;margin-bottom:5px;}
+.sc p{font-size:11px;color:var(--highlight);line-height:1.4;}
+
+/* END */
+#endScreen{background:radial-gradient(ellipse at 50% 40%,#1a2f2f 0%,#060f0f 100%);padding:32px 20px;text-align:center;overflow-y:auto;}
+.etitle{font-family:'VT323',monospace;font-size:46px;letter-spacing:8px;margin-bottom:16px;}
+.etxt{font-family:'Special Elite',cursive;font-size:14px;color:var(--highlight);max-width:420px;line-height:1.8;margin:0 auto 20px;}
+</style>
+</head>
+<body>
+
+<!-- TITLE -->
+<div id="titleScreen" class="screen active">
+  <div class="stars" id="starsEl"></div>
+  <div class="moon"></div>
+  <div class="ttxt">MOONVEIL</div>
+  <div class="tsub">A DETECTIVE MYSTERY</div>
+  <button class="mbtn" onclick="showStory()">▶ BEGIN</button>
+</div>
+
+<!-- STORY -->
+<div id="storyScreen" class="screen">
+  <div class="sbox">
+    <div class="stitle">— RAVENWICK, 1952 —</div>
+    <div class="stxt">
+      <em>The fog never quite lifts in Ravenwick.</em><br><br>
+      Detective <strong>Vera Sinclair</strong> arrives by the last train. A telegram read:<br>
+      <em>"The Moonstone Orrery is gone. Come at once."</em><br><br>
+      The Orrery — an ancient brass instrument said to track mystical ley lines — vanished on the night of the full moon.
+      Lord Ashworth was found unconscious. Three guests were present. Each one has something to hide.<br><br>
+      <em>Walk. Observe. Question. Truth lives in the details.</em><br><br>
+      <strong>🔍 Find 6 clues to unlock your accusation.</strong><br><br>
+      Use the <strong>D-pad</strong> to move · Tap <strong>LOOK</strong> near objects to interact · Tap <strong>NOTES</strong> for clues
+    </div>
+  </div>
+  <button class="mbtn" onclick="startGame()" style="margin-top:20px">ENTER THE ESTATE</button>
+</div>
+
+<!-- GAME -->
+<div id="gameScreen" class="screen">
+  <div id="hud">
+    <div class="hi">CLUES:<span id="clueCount">0</span>/6</div>
+    <div id="locLabel">GARDEN</div>
+    <div class="hi">STEPS:<span id="stepCount">0</span></div>
+  </div>
+  <canvas id="gameCanvas"></canvas>
+  <div id="notif"></div>
+  <div id="clueLog">
+    <h3>📓 VERA'S NOTEBOOK</h3>
+    <div id="clueEntries"></div>
+    <button id="closeLog" onclick="toggleLog()">✕ CLOSE</button>
+  </div>
+  <div id="dlgBox">
+    <div id="dlgTitle"></div>
+    <div id="dlgText"></div>
+    <div id="dlgChoices"></div>
+  </div>
+  <div id="controls">
+    <div id="dpad">
+      <div class="dpb" id="dU" ontouchstart="dpadStart('u')" ontouchend="dpadEnd()" onmousedown="dpadStart('u')" onmouseup="dpadEnd()">▲</div>
+      <div class="dpb" id="dD" ontouchstart="dpadStart('d')" ontouchend="dpadEnd()" onmousedown="dpadStart('d')" onmouseup="dpadEnd()">▼</div>
+      <div class="dpb" id="dL" ontouchstart="dpadStart('l')" ontouchend="dpadEnd()" onmousedown="dpadStart('l')" onmouseup="dpadEnd()">◀</div>
+      <div class="dpb" id="dR" ontouchstart="dpadStart('r')" ontouchend="dpadEnd()" onmousedown="dpadStart('r')" onmouseup="dpadEnd()">▶</div>
+    </div>
+    <div id="actBtns">
+      <button class="abtn" id="btnAccuse"  onclick="showAccuse()">⚖ ACCUSE</button>
+      <button class="abtn" id="btnNotes"   onclick="toggleLog()">📓 NOTES</button>
+      <button class="abtn" id="btnInteract" onclick="doInteract()">🔍 LOOK</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACCUSE -->
+<div id="accuseScreen" class="screen">
+  <div class="atitle">ACCUSE</div>
+  <div style="font-family:'Courier Prime';font-size:13px;color:var(--highlight);text-align:center;margin-bottom:8px;padding:0 12px">
+    You've gathered the evidence.<br>Who stole the Moonstone Orrery?
+  </div>
+  <div class="sgrid">
+    <div class="sc" onclick="accuse('lady')"><h4>Lady Mirabel Voss</h4><p>The art dealer. Charming, evasive, always nearby when things go missing.</p></div>
+    <div class="sc" onclick="accuse('doctor')"><h4>Dr. Cassius Morne</h4><p>The occult scholar. Obsessed with the Orrery's power, deeply in debt.</p></div>
+    <div class="sc" onclick="accuse('servant')"><h4>Nell Fairweather</h4><p>The head servant of 20 years. Found with mud on her boots at midnight.</p></div>
+    <div class="sc" onclick="accuse('heir')"><h4>Lord Ashworth</h4><p>The unconscious heir. Was he truly a victim — or staging a deception?</p></div>
+  </div>
+  <button class="mbtn" onclick="setScreen('gameScreen');G.active=true;" style="margin-top:16px;font-size:20px">← BACK</button>
+</div>
+
+<!-- END -->
+<div id="endScreen" class="screen">
+  <div class="moon" style="width:70px;height:70px;margin-bottom:14px"></div>
+  <div class="etitle" id="endTitle">—</div>
+  <div class="etxt" id="endText">—</div>
+  <button class="mbtn" onclick="restartGame()">PLAY AGAIN</button>
+</div>
+
+<script>
+// ════════════════════════════════════
+//  MOONVEIL — Game Logic
+// ════════════════════════════════════
+
+// Stars
+const starsEl = document.getElementById('starsEl');
+for(let i=0;i<60;i++){
+  const s=document.createElement('div'); s.className='star';
+  const b=(Math.random()*.4+.2).toFixed(2);
+  s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${(Math.random()*3+1.5).toFixed(1)}s;--delay:-${(Math.random()*3).toFixed(1)}s;--base:${b};opacity:${b}`;
+  starsEl.appendChild(s);
+}
+
+// Map tile IDs (numbers and 2-char strings to avoid variable conflicts)
+const T_GRASS=0,T_PATH=1,T_FLOOR=2,T_WALL=3,T_DOOR=4,T_RUG=5,T_TABLE=6,T_WIN=7,T_BOOK=8,T_FIRE=9,T_SHRUB='SH',T_WATER='WA';
+const TILE=32, MAP_W=25, MAP_H=18;
+
+const MAP = [
+  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],
+  [3,0,0,0,'SH',0,0,'SH',0,0,3,2,2,2,2,2,2,2,2,2,2,2,2,2,3],
+  [3,0,1,1,1,1,1,1,1,0,3,2,6,2,2,2,2,2,2,2,6,2,2,2,3],
+  [3,0,1,'WA','WA',1,'SH',0,1,0,7,2,2,2,2,2,2,2,2,2,2,2,2,2,3],
+  [3,0,1,'WA','WA',1,0,0,1,0,3,2,2,5,5,5,5,5,2,2,2,9,2,2,3],
+  [3,0,1,1,1,1,1,1,1,0,3,2,2,5,5,5,5,5,2,2,2,2,2,2,3],
+  [3,'SH',0,0,0,0,'SH',0,0,0,4,2,2,5,5,5,5,5,2,2,2,2,2,2,3],
+  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,3,3,3,3,2,3,3,3,3],
+  [3,2,2,2,2,2,2,2,2,2,2,2,2,2,3,2,3,2,2,2,2,2,2,2,3],
+  [3,2,8,8,8,2,2,2,2,2,2,2,2,2,4,2,4,2,2,2,6,2,2,2,3],
+  [3,7,2,2,2,2,2,6,2,2,2,2,2,2,3,2,3,2,2,2,2,2,2,2,3],
+  [3,2,2,2,2,2,2,2,2,2,2,2,2,2,3,2,3,2,2,2,2,2,2,2,3],
+  [3,2,8,8,8,2,2,6,2,2,5,5,2,2,3,2,3,2,2,2,2,2,2,2,3],
+  [3,2,2,2,2,2,2,2,2,2,5,5,2,2,3,2,3,2,2,2,2,2,2,7,3],
+  [3,2,2,2,9,2,2,2,2,2,2,2,2,2,3,2,3,3,3,3,3,3,3,3,3],
+  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,3,3,3,3,3,3,3,3,3],
+  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,3,3,3,3,3,3,3,3,3],
+  [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],
+];
+
+function walkable(tx,ty){
+  if(tx<0||ty<0||tx>=MAP_W||ty>=MAP_H) return false;
+  const t=MAP[ty][tx];
+  return t!==3 && t!==8 && t!==9 && t!==6 && t!=='SH' && t!=='WA';
+}
+
+// Colors
+const CC={
+  grass:'#1a2e18',grassB:'#162614',path:'#3a3020',
+  floor:'#1e3030',floorB:'#1a2a2a',wall:'#0d1a1a',wallT:'#2a4a4a',
+  door:'#6b4c1e',doorF:'#8b6a2e',rug:'#3d1a1a',rugB:'#2a1515',
+  pond:'#162535',pondS:'#1e3a50',tbl:'#4a3010',book:'#3a2510',
+  win:'#b8d0d8',fire:'#5a2020',fireLo:'#8b3a10',fireHi:'#c86010',
+  shrub:'#1e3a1a',gold:'#c9a227'
+};
+
+function drawTile(ctx,tx,ty,px,py){
+  const t=MAP[ty]?.[tx]; if(t===undefined)return;
+  const ev=(tx+ty)%2===0;
+  switch(t){
+    case 0: ctx.fillStyle=ev?CC.grass:CC.grassB; ctx.fillRect(px,py,TILE,TILE); break;
+    case 1:
+      ctx.fillStyle=CC.path; ctx.fillRect(px,py,TILE,TILE);
+      ctx.fillStyle='rgba(0,0,0,.2)'; ctx.fillRect(px+2,py+2,12,12); ctx.fillRect(px+18,py+16,12,12); break;
+    case 2:
+      ctx.fillStyle=ev?CC.floor:CC.floorB; ctx.fillRect(px,py,TILE,TILE);
+      ctx.strokeStyle='rgba(0,0,0,.2)'; ctx.lineWidth=.5; ctx.strokeRect(px+.5,py+.5,TILE-1,TILE-1); break;
+    case 3:
+      ctx.fillStyle=CC.wall; ctx.fillRect(px,py,TILE,TILE);
+      ctx.fillStyle=CC.wallT; ctx.fillRect(px,py,TILE,6); break;
+    case 4:
+      ctx.fillStyle=ev?CC.floor:CC.floorB; ctx.fillRect(px,py,TILE,TILE);
+      ctx.fillStyle=CC.doorF; ctx.fillRect(px+2,py,4,TILE); ctx.fillRect(px+TILE-6,py,4,TILE);
+      ctx.fillStyle=CC.door; ctx.fillRect(px+6,py+2,TILE-12,TILE-4);
+      ctx.fillStyle=CC.gold; ctx.beginPath(); ctx.arc(px+TILE/2+6,py+TILE/2,2,0,Math.PI*2); ctx.fill(); break;
+    case 5:
+      ctx.fillStyle=ev?CC.floor:CC.floorB; ctx.fillRect(px,py,TILE,TILE);
+      ctx.fillStyle=CC.rug; ctx.fillRect(px+2,py+2,TILE-4,TILE-4);
+      ctx.fillStyle=CC.rugB; ctx.fillRect(px+6,py+6,TILE-12,TILE-12); break;
+    case 6:
+      ctx.fillStyle=ev?CC.floor:CC.floorB; ctx.fillRect(px,py,TILE,TILE);
+      ctx.fillStyle=CC.tbl; ctx.fillRect(px+3,py+6,TILE-6,TILE-10);
+      ctx.fillStyle='rgba(255,200,100,.15)'; ctx.fillRect(px+5,py+8,8,4); break;
+    case 7:
+      ctx.fillStyle=CC.wall; ctx.fillRect(px,py,TILE,TILE);
+      ctx.fillStyle=CC.win; ctx.fillRect(px+4,py+6,TILE-8,TILE-10);
+      ctx.fillStyle='rgba(0,0,0,.35)';
+      ctx.fillRect(px+TILE/2-1,py+6,2,TILE-10); ctx.fillRect(px+4,py+TILE/2-1,TILE-8,2); break;
+    case 8:
+      ctx.fillStyle=CC.wall; ctx.fillRect(px,py,TILE,TILE);
+      ctx.fillStyle=CC.book; ctx.fillRect(px+2,py+2,TILE-4,TILE-4);
+      ['#5a2020','#204a20','#20204a','#4a4a10','#3a1a3a'].forEach((c,b)=>{ctx.fillStyle=c;ctx.fillRect(px+3+b*5,py+4,4,TILE-10);}); break;
+    case 9:
+      ctx.fillStyle=CC.wall; ctx.fillRect(px,py,TILE,TILE);
+      ctx.fillStyle=CC.fire; ctx.fillRect(px+2,py+4,TILE-4,TILE-4);
+      ctx.fillStyle=CC.fireLo; ctx.fillRect(px+6,py+18,TILE-12,8);
+      ctx.fillStyle=CC.fireHi; ctx.fillRect(px+10,py+14,6,8);
+      ctx.fillStyle='rgba(255,120,30,.6)'; ctx.fillRect(px+12,py+10,4,8); break;
+    case 'SH':
+      ctx.fillStyle=ev?CC.grass:CC.grassB; ctx.fillRect(px,py,TILE,TILE);
+      ctx.fillStyle=CC.shrub; ctx.beginPath(); ctx.arc(px+TILE/2,py+TILE/2,10,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#2a4a22'; ctx.beginPath(); ctx.arc(px+TILE/2-4,py+TILE/2-4,6,0,Math.PI*2); ctx.fill(); break;
+    case 'WA':
+      ctx.fillStyle=CC.pond; ctx.fillRect(px,py,TILE,TILE);
+      ctx.fillStyle=CC.pondS; ctx.fillRect(px+4,py+6,10,4); ctx.fillRect(px+16,py+18,8,3); break;
+    default:
+      ctx.fillStyle='#111'; ctx.fillRect(px,py,TILE,TILE);
+  }
+}
+
+function drawPlayer(ctx,px,py){
+  const x=px+5,y=py+3,w=22;
+  ctx.fillStyle='#2a2a3a'; ctx.fillRect(x+2,y+10,w-4,16);
+  ctx.fillStyle='#1a1a2a'; ctx.fillRect(x+5,y+9,4,6); ctx.fillRect(x+9,y+9,4,6);
+  ctx.fillStyle='#1a1a2a'; ctx.fillRect(x+3,y+22,5,8); ctx.fillRect(x+10,y+22,5,8);
+  ctx.fillStyle='#3a2010'; ctx.fillRect(x+2,y+28,7,3); ctx.fillRect(x+9,y+28,7,3);
+  ctx.fillStyle='#d4a07a'; ctx.fillRect(x+5,y+4,w-10,9);
+  ctx.fillStyle='#3a2010'; ctx.fillRect(x+4,y+2,w-8,5); ctx.fillRect(x+3,y+4,4,8); ctx.fillRect(x+w-7,y+4,4,8);
+  ctx.fillStyle='#1a1a2a'; ctx.fillRect(x+2,y,w-4,4); ctx.fillRect(x+4,y+1,w-8,5);
+  ctx.fillStyle=CC.gold; ctx.fillRect(x+4,y+3,w-8,1);
+  ctx.fillStyle='#1a0a0a'; ctx.fillRect(x+6,y+7,2,2); ctx.fillRect(x+12,y+7,2,2);
+  ctx.fillStyle=CC.gold; ctx.fillRect(x+2,y+18,w-4,2);
+  ctx.strokeStyle=CC.gold; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(x+w+2,y+14,4,0,Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x+w+5,y+17); ctx.lineTo(x+w+8,y+21); ctx.stroke();
+}
+
+function drawNPC(ctx,obj,cx,cy){
+  const px=cx+obj.tx*TILE, py=cy+obj.ty*TILE;
+  const x=px+6,y=py+4;
+  ctx.fillStyle=obj.id==='lady'?'#5a1a40':obj.id==='doctor'?'#1a2a5a':'#3a3a2a';
+  ctx.fillRect(x+2,y+10,18,16);
+  ctx.fillStyle='#d4a07a'; ctx.fillRect(x+5,y+3,12,9);
+  ctx.fillStyle=obj.id==='lady'?'#2a0a10':obj.id==='doctor'?'#888':'#4a3010';
+  ctx.fillRect(x+4,y+1,14,5);
+  ctx.fillStyle='#1a0a0a'; ctx.fillRect(x+7,y+6,2,2); ctx.fillRect(x+13,y+6,2,2);
+  if(nearPlayer(obj)){
+    ctx.fillStyle=CC.gold; ctx.font="bold 14px monospace"; ctx.fillText('!',px+TILE/2-4,py-4);
+  }
+}
+
+// Objects
+const OBJS=[
+  {id:'pond',   tx:3, ty:3, dlg:'ponder',     visited:false},
+  {id:'shrub1', tx:4, ty:1, dlg:'shrub',      visited:false},
+  {id:'rug',    tx:14,ty:5, dlg:'rug',        visited:false},
+  {id:'fire1',  tx:20,ty:4, dlg:'fire1',      visited:false},
+  {id:'table1', tx:11,ty:2, dlg:'table1',     visited:false},
+  {id:'desk1',  tx:20,ty:2, dlg:'desk1',      visited:false},
+  {id:'books1', tx:2, ty:9, dlg:'books1',     visited:false},
+  {id:'books2', tx:2, ty:12,dlg:'books2',     visited:false},
+  {id:'desk2',  tx:7, ty:10,dlg:'desk2',      visited:false},
+  {id:'fire2',  tx:4, ty:14,dlg:'fire2',      visited:false},
+  {id:'table2', tx:20,ty:9, dlg:'table2',     visited:false},
+  {id:'table3', tx:20,ty:12,dlg:'table3',     visited:false},
+  {id:'lady',   tx:18,ty:5, dlg:'npc_lady',   visited:false},
+  {id:'doctor', tx:8, ty:11,dlg:'npc_doctor', visited:false},
+  {id:'servant',tx:21,ty:11,dlg:'npc_servant',visited:false},
+];
+const NPC_SET=new Set(['lady','doctor','servant']);
+
+const DLGS={
+  ponder:  {title:'MOONLIT POND',       text:"The water is perfectly still. Faint drag marks in the mud at the edge — something heavy was moved through here recently.",ch:['Close']},
+  shrub:   {title:'TANGLED SHRUB',      text:"A torn piece of dark fabric hangs from the thorns. Fine material — the kind worn at formal dinners.",ch:['Close']},
+  rug:     {title:'PERSIAN RUG',        text:"Beneath the ornate weave — a rust-colored stain. Recent. Not wine.",ch:['Examine closely','Leave it']},
+  rug2:    {title:'PERSIAN RUG',        text:"You lift the rug's edge. Scratched into the floorboard: a symbol matching the Orrery's base engravings. Someone knew exactly what they sought.",ch:['Note it down'],clue:'clue_mark'},
+  fire1:   {title:'MAIN HALL FIREPLACE',text:"Most ash is old, but a fresh cluster remains. Sifting through, you find a corner of an envelope addressed to 'C.M.'",ch:['Take fragment','Leave it'],clue:'clue_ash'},
+  table1:  {title:'CANDLE TABLE',       text:"Three candles. One barely melted — recently replaced. Someone was here only briefly.",ch:['Close']},
+  desk1:   {title:'WRITING DESK',       text:"A half-written letter in Lord Ashworth's hand: 'The Orrery must not leave the estate. If what Morne suspects is true, in the wrong hands it could...' The rest is torn away.",ch:['Take the letter','Leave it'],clue:'clue_letter'},
+  books1:  {title:'OLD BOOKCASE',       text:"A volume on lunar alchemy pulled out and not replaced. Inside the back cover: handwritten calculations — exact gear ratios of the Orrery.",ch:['Take the page','Put it back'],clue:'clue_book'},
+  books2:  {title:'HIDDEN SHELF',       text:"Behind a false spine: an empty velvet-lined case — exactly the right size for the Orrery. Someone knew precisely where it was kept.",ch:['Close']},
+  desk2:   {title:'TELESCOPE STAND',    text:"The telescope is aimed not at the sky but at the garden pond. Through the lens, the bottom glints with brass. The Orrery may be submerged there.",ch:['Note it down','Close'],clue:'clue_telescope'},
+  fire2:   {title:'STUDY HEARTH',       text:"Cold for days. But tucked into the grate — a small velvet glove, monogrammed 'M.V.'",ch:['Take it','Leave it'],clue:'clue_glove'},
+  table2:  {title:'KITCHEN TABLE',      text:"Between the candlestick and a tea cup: a small glass vial, unstoppered. Valerian and belladonna — a sedative compound.",ch:['Take the vial','Leave it'],clue:'clue_vial'},
+  table3:  {title:'SUPPLY CRATE',       text:"Empty crates, flour sacks. One crate has fresh earth on its base, as if used recently to carry something from the garden.",ch:['Close']},
+  npc_lady:    {title:'LADY MIRABEL VOSS',  text:"She turns with a practiced smile. \"Detective. What a delightful time for an investigation. I was in the hall all evening — plenty of witnesses.\" Her eyes flicker to the garden window.",ch:['Ask about the Orrery','Ask about Dr. Morne','Leave']},
+  npc_lady2:   {title:'LADY MIRABEL VOSS',  text:"\"The Orrery? A trinket, really. Though I did overhear Edmund telling Morne it was worth a fortune to the right collector.\" She smooths her sleeve — a tiny tear near the cuff.",ch:['Back','Leave']},
+  npc_lady3:   {title:'LADY MIRABEL VOSS',  text:"\"Cassius? Brilliant man. Dreadful finances. He'd sell his own shadow if it fetched a price.\" She laughs lightly. Too lightly.",ch:['Back','Leave']},
+  npc_doctor:  {title:'DR. CASSIUS MORNE',  text:"He looks up from scattered notes, startled. \"Sinclair. I've been here all night — studying. The Orrery was a remarkable specimen. I had nothing to do with its disappearance.\" His hands are shaking.",ch:['Ask about his notes',"Ask about 'C.M.'", 'Leave']},
+  npc_doctor2: {title:'DR. CASSIUS MORNE',  text:"\"My notes? Purely academic. The Orrery predicts ley lines — ancient energy pathways. In the right position on the grounds, it could... well. That's beside the point.\"",ch:['Back','Leave']},
+  npc_doctor3: {title:'DR. CASSIUS MORNE',  text:"He goes pale. \"Where did you find that— it's private.\" He collects himself. \"Someone burned my note before I could act on it. That's all I'll say.\"",ch:['Back','Leave']},
+  npc_servant: {title:'NELL FAIRWEATHER',   text:"She straightens immediately. \"Miss Sinclair. Twenty years I've served this house. I was in the kitchen until midnight, then stepped outside for air. Just air.\"",ch:['Ask about her boots','Ask what she saw','Leave']},
+  npc_servant2:{title:'NELL FAIRWEATHER',   text:"She looks down. \"The garden path floods near the pond after rain. I cut through to reach the coal shed. Nothing more.\" She holds your gaze a beat too long.",ch:['Back','Leave']},
+  npc_servant3:{title:'NELL FAIRWEATHER',   text:"\"I... I saw Lady Voss near the east wing around eleven. She said she was looking for the washroom. But she knows this house — she's been a guest a dozen times.\"",ch:['Back','Leave']},
+};
+
+const CLUES_DEF={
+  clue_mark:     {title:'FLOOR MARKING',      desc:'A symbol under the rug matches the Orrery\'s base. Someone knew exactly what they were looking for.'},
+  clue_ash:      {title:'BURNED ENVELOPE',    desc:'Fragment addressed to "C.M." — Dr. Cassius Morne. Someone was communicating with him about the Orrery.'},
+  clue_letter:   {title:'UNFINISHED LETTER',  desc:'Ashworth feared the Orrery leaving. He knew Morne\'s interest was dangerous — and someone tore away the warning.'},
+  clue_book:     {title:'ORRERY CALCULATIONS',desc:'Precise gear measurements hidden in a library book. Whoever wrote these understood the Orrery\'s mechanics intimately.'},
+  clue_telescope:{title:'TELESCOPE CLUE',     desc:'The scope points to the pond — and through it, brass glints below the surface. The Orrery is submerged there.'},
+  clue_glove:    {title:'MONOGRAMMED GLOVE',  desc:'A velvet glove marked "M.V." — Lady Mirabel Voss. Found in the study hearth. She was in this room.'},
+  clue_vial:     {title:'SEDATIVE VIAL',      desc:'Valerian and belladonna — compounds that explain Ashworth\'s unconsciousness. Someone drugged him deliberately.'},
+};
+
+// Game state
+const G={
+  px:10,py:6,steps:0,active:false,
+  dlgOpen:false,logOpen:false,
+  curObj:null,pendingClue:null,
+  curDlgKey:null,
+  dpad:null,accuseUnlocked:false,
+  clues:new Set(),
+};
+let camX=0,camY=0,lastMoveTs=0;
+const canvas=document.getElementById('gameCanvas');
+const ctx=canvas.getContext('2d');
+let cw=0,ch=0;
+
+function resize(){
+  cw=canvas.width=canvas.clientWidth||window.innerWidth;
+  ch=canvas.height=canvas.clientHeight||(window.innerHeight-36-150);
+}
+
+function gameLoop(ts){
+  if(!G.active)return;
+  resize();
+  if(!G.dlgOpen&&!G.logOpen) movePl(ts);
+  render();
+  requestAnimationFrame(gameLoop);
+}
+
+function dpadStart(d){G.dpad=d;}
+function dpadEnd(){G.dpad=null;}
+
+function movePl(ts){
+  // keyboard
+  let dx=0,dy=0;
+  if(KEYS['ArrowLeft']||KEYS['a']) dx=-1;
+  else if(KEYS['ArrowRight']||KEYS['d']) dx=1;
+  if(KEYS['ArrowUp']||KEYS['w']) dy=-1;
+  else if(KEYS['ArrowDown']||KEYS['s']) dy=1;
+  // dpad override
+  if(G.dpad==='l') {dx=-1;dy=0;}
+  if(G.dpad==='r') {dx=1; dy=0;}
+  if(G.dpad==='u') {dx=0; dy=-1;}
+  if(G.dpad==='d') {dx=0; dy=1;}
+  if((!dx&&!dy)||ts-lastMoveTs<155) return;
+  lastMoveTs=ts;
+  const nx=G.px+dx,ny=G.py+dy;
+  if(walkable(nx,ny)){G.px=nx;G.py=ny;G.steps++;}
+  document.getElementById('stepCount').textContent=G.steps;
+  updateLoc();
+}
+
+const KEYS={};
+document.addEventListener('keydown',e=>{KEYS[e.key]=true;
+  if(e.key==='e'||e.key==='E') doInteract();
+  if(e.key==='c'||e.key==='C') toggleLog();
+  if((e.key==='a'||e.key==='A')&&G.accuseUnlocked) showAccuse();
+  if(e.key==='Escape'){closeDlg();closeLog();}
+});
+document.addEventListener('keyup',e=>delete KEYS[e.key]);
+
+function render(){
+  ctx.clearRect(0,0,cw,ch);
+  const tcx=cw/2-G.px*TILE-TILE/2, tcy=ch/2-G.py*TILE-TILE/2;
+  camX+=(tcx-camX)*.14; camY+=(tcy-camY)*.14;
+  const cx=Math.round(camX),cy=Math.round(camY);
+  for(let ty=0;ty<MAP_H;ty++) for(let tx=0;tx<MAP_W;tx++) drawTile(ctx,tx,ty,cx+tx*TILE,cy+ty*TILE);
+  // vignette
+  const gr=ctx.createRadialGradient(cw/2,ch/2,cw*.2,cw/2,ch/2,cw*.65);
+  gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(1,'rgba(0,0,0,.72)');
+  ctx.fillStyle=gr; ctx.fillRect(0,0,cw,ch);
+  // objects
+  for(const obj of OBJS){
+    if(NPC_SET.has(obj.id)){
+      drawNPC(ctx,obj,cx,cy);
+    } else if(nearPlayer(obj)){
+      const ox=cx+obj.tx*TILE,oy=cy+obj.ty*TILE;
+      ctx.fillStyle='rgba(200,160,30,.18)'; ctx.fillRect(ox,oy,TILE,TILE);
+      ctx.strokeStyle='rgba(200,160,30,.6)'; ctx.lineWidth=1; ctx.strokeRect(ox+.5,oy+.5,TILE-1,TILE-1);
+      ctx.fillStyle=CC.gold; ctx.font="11px 'VT323',monospace"; ctx.fillText('LOOK',ox+1,oy-4);
+    }
+  }
+  drawPlayer(ctx,cx+G.px*TILE,cy+G.py*TILE);
+  document.getElementById('clueCount').textContent=G.clues.size;
+}
+
+function nearPlayer(obj){return Math.abs(obj.tx-G.px)<=1&&Math.abs(obj.ty-G.py)<=1;}
+
+function doInteract(){
+  if(G.dlgOpen||G.logOpen)return;
+  const obj=OBJS.find(o=>nearPlayer(o));
+  if(obj) openDlg(obj);
+}
+
+function openDlg(obj){showDlg(obj.dlg,obj);obj.visited=true;G.curObj=obj;}
+
+function showDlg(key,obj){
+  const d=DLGS[key]; if(!d){closeDlg();return;}
+  G.dlgOpen=true; G.curDlgKey=key;
+  document.getElementById('dlgTitle').textContent=d.title;
+  document.getElementById('dlgText').textContent=d.text;
+  G.pendingClue=d.clue||null;
+  const el=document.getElementById('dlgChoices'); el.innerHTML='';
+  d.ch.forEach(c=>{
+    const b=document.createElement('button'); b.className='cbtn'; b.textContent=c;
+    b.onclick=()=>handleChoice(c,key,obj); el.appendChild(b);
+  });
+  document.getElementById('dlgBox').style.display='block';
+}
+
+const DISMISS=['Close','Leave','Leave it','Put it back'];
+const BRANCH={
+  'rug':          {'Examine closely':'rug2'},
+  'npc_lady':     {'Ask about the Orrery':'npc_lady2','Ask about Dr. Morne':'npc_lady3'},
+  'npc_doctor':   {'Ask about his notes':'npc_doctor2',"Ask about 'C.M.'":"npc_doctor3"},
+  'npc_servant':  {'Ask about her boots':'npc_servant2','Ask what she saw':'npc_servant3'},
+};
+
+function handleChoice(choice,key,obj){
+  if(choice==='Back'){openDlg(obj);return;}
+  if(DISMISS.includes(choice)){closeDlg();return;}
+  // collect clue on non-dismiss
+  if(G.pendingClue){collectClue(G.pendingClue);G.pendingClue=null;}
+  if(BRANCH[key]?.[choice]){showDlg(BRANCH[key][choice],obj);return;}
+  closeDlg();
+}
+
+function closeDlg(){
+  if(G.pendingClue){collectClue(G.pendingClue);G.pendingClue=null;}
+  G.dlgOpen=false; document.getElementById('dlgBox').style.display='none';
+}
+
+function collectClue(id){
+  if(!id||G.clues.has(id))return;
+  G.clues.add(id);
+  const cl=CLUES_DEF[id]; if(cl) notif('✦ CLUE: '+cl.title);
+  updateLogContent();
+  if(G.clues.size>=6&&!G.accuseUnlocked){
+    G.accuseUnlocked=true;
+    document.getElementById('btnAccuse').style.display='block';
+    setTimeout(()=>notif('ALL CLUES FOUND — TAP ACCUSE!'),2500);
+  }
+}
+
+function toggleLog(){
+  G.logOpen=!G.logOpen;
+  document.getElementById('clueLog').style.display=G.logOpen?'block':'none';
+  if(G.logOpen){updateLogContent();closeDlg();}
+}
+function closeLog(){G.logOpen=false;document.getElementById('clueLog').style.display='none';}
+
+function updateLogContent(){
+  const el=document.getElementById('clueEntries');
+  if(!G.clues.size){el.innerHTML='<div style="font-size:12px;color:#7ba8a8;font-style:italic">No clues yet...</div>';return;}
+  el.innerHTML='';
+  for(const id of G.clues){
+    const cl=CLUES_DEF[id];if(!cl)continue;
+    const d=document.createElement('div'); d.className='ce';
+    d.innerHTML=`<strong>${cl.title}</strong>${cl.desc}`; el.appendChild(d);
+  }
+}
+
+let notifTimer=null;
+function notif(msg){
+  const el=document.getElementById('notif');
+  el.textContent=msg; el.style.opacity='1';
+  clearTimeout(notifTimer); notifTimer=setTimeout(()=>el.style.opacity='0',3500);
+}
+
+function updateLoc(){
+  const{px:tx,py:ty}=G;
+  let l='ESTATE';
+  if(ty<=6&&tx<=9) l='GARDEN';
+  else if(ty<=6) l=ty<=3?'STUDY':'MAIN HALL';
+  else if(tx<=14) l='LIBRARY';
+  else l='KITCHEN';
+  document.getElementById('locLabel').textContent=l;
+}
+
+function showAccuse(){G.active=false;setScreen('accuseScreen');}
+
+function accuse(suspect){
+  setScreen('endScreen');
+  if(suspect==='lady'){
+    document.getElementById('endTitle').textContent='CASE CLOSED';
+    document.getElementById('endTitle').style.color='var(--gold)';
+    document.getElementById('endText').innerHTML=`You confront Lady Mirabel in the east wing. She freezes — then laughs softly.<br><br>
+    <em>"You found the vial. And the glove. I always did leave too many threads."</em><br><br>
+    She had drugged Ashworth's evening tea, retrieved the Orrery from its display, and submerged it in the pond — planning to collect it at dawn and deliver it to a Vienna collector. The torn cuff? Snagged on the garden shrub.<br><br>
+    <em style="color:var(--mist)">The Orrery is recovered from the pond. Vera lights a cigarette on the platform and waits for the morning train.</em><br><br>
+    <strong style="color:var(--gold)">— VERA SINCLAIR PREVAILS —</strong>`;
+  } else {
+    const w={
+      doctor:{name:'Dr. Cassius Morne',e:"His alibi holds — he was seen in the library all night. He coveted the Orrery but lacked the means to take it. The real thief escapes into the mist, and the Orrery is never recovered."},
+      servant:{name:'Nell Fairweather',e:"Nell weeps. Her muddy boots were innocent — she was collecting medicine for a sick cat. She loses her position of twenty years. You leave with the wrong person in custody, and a heavy conscience."},
+      heir:{name:'Lord Edmund Ashworth',e:"Edmund, still pale from the sedative, stares in disbelief. The drug in his system clears him entirely — you cannot fake being poisoned. You've accused the victim. The real culprit is long gone."},
+    }[suspect];
+    document.getElementById('endTitle').textContent='WRONG CALL';
+    document.getElementById('endTitle').style.color='var(--red)';
+    document.getElementById('endText').innerHTML=`You accuse <strong>${w.name}</strong>.<br><br>${w.e}<br><br><em style="color:var(--mist)">Return and look more carefully...</em>`;
+  }
+}
+
+function setScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showStory(){setScreen('storyScreen');}
+
+function startGame(){
+  setScreen('gameScreen'); resize();
+  G.px=10;G.py=6;G.steps=0;G.clues=new Set();
+  G.accuseUnlocked=false;G.dlgOpen=false;G.logOpen=false;
+  OBJS.forEach(o=>o.visited=false);
+  document.getElementById('btnAccuse').style.display='none';
+  document.getElementById('clueLog').style.display='none';
+  document.getElementById('dlgBox').style.display='none';
+  document.getElementById('controls').style.display='block';
+  document.getElementById('stepCount').textContent='0';
+  document.getElementById('clueCount').textContent='0';
+  updateLogContent();
+  camX=window.innerWidth/2-G.px*TILE-TILE/2;
+  camY=window.innerHeight/2-G.py*TILE-TILE/2;
+  G.active=true;
+  requestAnimationFrame(gameLoop);
+  setTimeout(()=>notif('USE D-PAD TO MOVE · TAP LOOK NEAR OBJECTS'),1200);
+}
+function restartGame(){startGame();}
+window.addEventListener('resize',()=>{if(G.active)resize();});
+</script>
+</body>
+</html>
